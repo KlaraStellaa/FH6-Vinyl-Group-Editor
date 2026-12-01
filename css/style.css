@@ -513,6 +513,7 @@ html[data-scheme="light"] {
 .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 2px; }
 .settings-row label { color: var(--text); font-size: 13px; }
 .settings-row .settings-change { min-width: 72px; }
+.settings-row .settings-change.active { border-color: var(--accent); color: var(--accent); }
 
 #speedPanel { position: absolute; left: 0; right: 0; top: 16px; display: flex; justify-content: center; z-index: 40; pointer-events: none; }
 #speedPanel .speed-box {
@@ -918,6 +919,21 @@ html[data-scheme="light"] {
 
 
 
+.hold-wrap { position: relative; display: flex; }
+.hold-wrap > button { flex: 1 1 auto; }
+.hold-wrap > button:disabled { pointer-events: none; }
+
+#holdRing {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .12s ease-out;
+}
+#holdRing.sve-show { opacity: 1; }
+#holdRing svg { display: block; width: 100%; height: 100%; overflow: visible; }
+#holdRing path { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; }
+
 .sve-icon-btn {
   padding: 6px;
   min-width: 34px;
@@ -928,6 +944,14 @@ html[data-scheme="light"] {
 }
 .sve-icon-btn svg { width: 20px; height: 20px; display: block; }
 .sve-icon-btn .ti-lbl { display: none; }
+#selToolbar button:not(.sve-icon-btn),
+#btnGroupBack:not(.sve-icon-btn) {
+  max-width: 84px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
 
 .tbi-icon-btn {
   padding: 6px;

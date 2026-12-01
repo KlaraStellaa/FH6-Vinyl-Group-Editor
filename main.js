@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, protocol, net, ipcMain, dialog, shell } = require('electron');
+const { app, BrowserWindow, protocol, net, ipcMain, dialog, shell, crashReporter } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -13,6 +13,7 @@ const updateApply = require('./update-apply');
 const updateMirror = require('./update-mirror');  
 const renderReport = require('./render-report');  
 const crashGuard = require('./crash-guard');  
+const gpuInfo = require('./gpu-info');  
 
 function uiLang() {
   try {
@@ -279,11 +280,54 @@ if (ISOLATE) {
   }
 }
 
+const GUARD_DIR = path.join(app.getPath('userData'), 'sve-guard');
+let CRASH_STREAK = 0, GPU_SAFE = false;
+try {
+  CRASH_STREAK = crashGuard.readStreak(GUARD_DIR).count;
+  GPU_SAFE = CRASH_STREAK >= crashGuard.DEGRADE_AFTER;
+} catch (e) {   }
+try {
+  try {
+    const dumpDir = path.join(dataRoot(), 'crashes');
+    try { fs.mkdirSync(dumpDir, { recursive: true }); } catch (e2) {   }
+    app.setPath('crashDumps', dumpDir);
+  } catch (e2) {   }
+  crashReporter.start({
+    productName: 'FH6 Vinyl Group Editor',
+    companyName: 'FH6',
+    submitURL: '',
+    uploadToServer: false,      
+    compress: true,
+    rateLimit: false
+  });
+} catch (e) {   }
+const CRASH_DUMP_DIR = (function () {
+  try { return app.getPath('crashDumps'); } catch (e) { return ''; }
+})();
+try { crashGuard.pruneDumps(CRASH_DUMP_DIR, 7 * 24 * 60 * 60 * 1000); } catch (e) {   }
+
+let _gpuSkip = null;
+function gpuSkip(name) {
+  if (_gpuSkip) return !!_gpuSkip[name];
+  _gpuSkip = {};
+  try {
+    const s = readSettings() || {};
+    const arr = (s.gpu && Array.isArray(s.gpu.flags)) ? s.gpu.flags : [];
+    arr.forEach(f => {
+      const t = String(f || '').trim();
+      if (t.charAt(0) !== '-') return;
+      const k = t.slice(1).replace(/^--/, '').split('=')[0].trim();
+      if (k) _gpuSkip[k] = 1;
+    });
+  } catch (e) {   }
+  return !!_gpuSkip[name];
+}
+
 app.commandLine.appendSwitch('enable-gpu-rasterization');
-app.commandLine.appendSwitch('ignore-gpu-blocklist');
-app.commandLine.appendSwitch('enable-zero-copy');
+if (!GPU_SAFE && !gpuSkip('ignore-gpu-blocklist')) app.commandLine.appendSwitch('ignore-gpu-blocklist');
+if (!GPU_SAFE && !gpuSkip('enable-zero-copy')) app.commandLine.appendSwitch('enable-zero-copy');
 app.commandLine.appendSwitch('disable-gpu-sandbox');
-app.commandLine.appendSwitch('force-high-performance-gpu');
+if (!gpuSkip('force-high-performance-gpu')) app.commandLine.appendSwitch('force-high-performance-gpu');
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }
@@ -587,8 +631,50 @@ function writeSettingsFile(obj, keepBak) {
 function mergeSettings(incoming) {
   const prev = readSettings();
   const next = Object.assign({}, prev, (incoming && typeof incoming === 'object') ? incoming : {});
+  if (incoming && incoming.gpu && typeof incoming.gpu === 'object') {
+    next.gpu = Object.assign({}, (prev && prev.gpu) || {}, incoming.gpu);
+  }
   return next;
 }
+
+const GPU_CONF = { compat: false, flags: [], from: '' };
+function loadGpuConf() {
+  let s = {};
+  try { s = readSettings() || {}; } catch (e) { s = {}; }
+  const g = (s && s.gpu && typeof s.gpu === 'object') ? s.gpu : {};
+  GPU_CONF.compat = g.compat === true;
+  const arr = Array.isArray(g.flags) ? g.flags : [];
+  GPU_CONF.flags = arr.map(x => String(x || '').trim()).filter(Boolean);
+  if (GPU_CONF.flags.length) GPU_CONF.from = 'settings.json';
+  try {
+    const fp = path.join(dataRoot(), 'gpu-flags.txt');
+    if (fs.existsSync(fp)) {
+      fs.readFileSync(fp, 'utf8').split(/\r?\n/).forEach(line => {
+        const t = String(line || '').trim();
+        if (t && t[0] !== '#') { GPU_CONF.flags.push(t); GPU_CONF.from = 'gpu-flags.txt'; }
+      });
+    }
+  } catch (e) {   }
+}
+function applyGpuConf() {
+  const seen = {};
+  const add = f => {
+    const t = String(f || '').trim().replace(/^--/, '');
+    if (!t || seen[t]) return;
+    seen[t] = 1;
+    const eq = t.indexOf('=');
+    if (eq > 0) app.commandLine.appendSwitch(t.slice(0, eq), t.slice(eq + 1));
+    else app.commandLine.appendSwitch(t);
+  };
+  if (GPU_CONF.compat) add('disable-gpu-compositing');
+  GPU_CONF.flags.forEach(add);
+  if (GPU_CONF.compat) process.env.SVE_GPU_COMPAT = '1';
+}
+try {
+  if (!ISOLATE || process.env.SVGBIANJI_GPU_CONF === '1') loadGpuConf();
+  if (process.env.SVGBIANJI_GPU_COMPAT === '1') GPU_CONF.compat = true;
+  applyGpuConf();
+} catch (e) {   }
 const DATA_DIRS = {
   svg: 'SVGImages',
   workcopy: 'WorkCopies',
@@ -756,13 +842,129 @@ process.on('uncaughtException', err => {
   try { appendLog('error', '主进程未捕获异常', { message: String(err && err.message), stack: String(err && err.stack).slice(0, 500) }); } catch (e) {   }
   try { if (crashHandle) crashHandle.noteFatal('uncaught-exception', String(err && err.message || err).slice(0, 200)); } catch (e) {   }
 });
+const RUNTIME_EVENTS = [];
+function noteRuntimeEvent(what) {
+  try {
+    RUNTIME_EVENTS.push({ at: Date.now(), what: String(what || '').slice(0, 120) });
+    if (RUNTIME_EVENTS.length > 20) RUNTIME_EVENTS.splice(0, RUNTIME_EVENTS.length - 20);
+  } catch (e) {   }
+}
 app.on('child-process-gone', (_e, details) => {
   try {
     const d = details || {};
     if (!d.reason || d.reason === 'clean-exit') return;
     appendLog('error', '子进程异常退出', { type: d.type, reason: d.reason, exitCode: d.exitCode, name: d.name });
+    noteRuntimeEvent('子进程退出 type=' + String(d.type || '?') + ' reason=' + String(d.reason || '?') +
+      ' exit=' + String(d.exitCode != null ? d.exitCode : '?') + (d.name ? ' name=' + d.name : ''));
   } catch (e) {   }
 });
+const COLOR_JUDGE = function (st) {
+  if (!st || !st.low) return '未知（没取到统计）';
+  const names = ['R', 'G', 'B'];
+  const dead = [];
+  for (let i = 0; i < 3; i++) if (st.low[i] >= 0.95) dead.push(names[i]);
+  if (dead.length === 1) return '单通道塌陷：缺 ' + dead[0] + '（缺 B = 整窗发黄；缺 G = 整窗发粉/淡紫）';
+  if (dead.length === 2) return '两个通道塌陷：缺 ' + dead.join('+');
+  if (dead.length === 3) return '整屏黑/白（另一类故障，不是单色化）';
+  return '未命中（三通道都正常）';
+};
+
+async function buildRenderStateBlock(lines, shot) {
+  const out = [];
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  out.push('');
+  out.push('================ 渲染状态快照 ' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) +
+    ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) + ' ================');
+  let snap = null;
+  try { snap = await gpuInfo.snapshot(app, null); } catch (e) { snap = { error: String(e && e.message || e) }; }
+  const fs2 = (snap && snap.featureStatus) || {};
+  out.push('[GPU 能力] 合成=' + (fs2.gpu_compositing || '?') + '  光栅=' + (fs2.rasterization || '?') +
+    '  2Dcanvas=' + (fs2['2d_canvas'] || '?') + '  WebGL=' + (fs2.webgl || '?'));
+  const gi = (snap && snap.gpuInfo) || {};
+  const rawDevs = Array.isArray(gi.gpuDevice) ? gi.gpuDevice : [];
+  const seen = {};
+  const devs = [];
+  rawDevs.forEach(function (dv) {
+    const key = String(dv.vendorId || '') + ':' + String(dv.deviceId || '');
+    const isSoft = /basic render/i.test(String(dv.deviceString || ''));
+    if (isSoft || seen[key]) return;
+    seen[key] = 1;
+    devs.push(dv);
+  });
+  out.push('[适配器] ' + devs.length + ' 个' + (devs.length > 1 ? '（多适配器 ⇒ 存在跨适配器拷贝风险）' : '') +
+    (rawDevs.length !== devs.length ? '  原始列表 ' + rawDevs.length + ' 条（已去重/剔除软件渲染器）' : ''));
+  devs.forEach(function (dv, i) {
+    out.push('   ' + (i + 1) + ') ' + String(dv.deviceString || '?').slice(0, 64) +
+      ' | 驱动 ' + String(dv.driverVersion || '?') + ' | ' + String(dv.vendorId || '?') + ':' + String(dv.deviceId || '?'));
+  });
+  const wa = Array.isArray(gi.driverBugWorkarounds) ? gi.driverBugWorkarounds : [];
+  out.push('[驱动 workaround] ' + (wa.length ? wa.join(', ') : '无') +
+    (wa.length ? '   ← Chromium 认为这颗驱动需要绕开这些点' : ''));
+  if (gi.problems !== undefined) out.push('[GPU problems] ' + String(gi.problems || '(none)').slice(0, 300));
+  const disps = (snap && snap.displays) || [];
+  disps.forEach(function (dp, i) {
+    const pw = Math.round(dp.bounds.width * (dp.scaleFactor || 1));
+    const ph = Math.round(dp.bounds.height * (dp.scaleFactor || 1));
+    out.push('[显示器 ' + (i + 1) + '] ' + pw + 'x' + ph + '（DIP ' + dp.bounds.width + 'x' + dp.bounds.height +
+      ' @缩放' + dp.scaleFactor + '）色深' + dp.colorDepth + ' 色彩空间=' + (dp.colorSpace || '—') +
+      ' 旋转' + dp.rotation + (dp.primary ? ' 主屏' : '') + (dp.internal ? ' 内屏' : ''));
+  });
+  try {
+    const win = BrowserWindow.getAllWindows().find(w => !w.isDestroyed());
+    if (win) {
+      const b = win.getBounds();
+      out.push('[窗口] ' + b.width + 'x' + b.height + ' @' + b.x + ',' + b.y +
+        '  visible=' + win.isVisible() + ' focused=' + win.isFocused() +
+        ' minimized=' + win.isMinimized() + ' maximized=' + win.isMaximized());
+    }
+  } catch (e) {   }
+  const gpulines = lines.filter(x => /子进程异常退出|GPU 进程|渲染进程异常退出/.test(x));
+  out.push('[GPU 相关事件] ' + (gpulines.length ? gpulines.length + ' 条：' : '无'));
+  gpulines.slice(-5).forEach(x => out.push('   ' + String(x).slice(0, 220)));
+  if (shot && shot.ok) {
+    const st = shot.stats || {};
+    out.push('[颜色] 抓图通道=' + shot.mode + ' ' + shot.w + 'x' + shot.h +
+      '  R mean=' + (st.mean ? st.mean[0] : '?') + ' low=' + (st.low ? st.low[0] : '?') +
+      ' | G mean=' + (st.mean ? st.mean[1] : '?') + ' low=' + (st.low ? st.low[1] : '?') +
+      ' | B mean=' + (st.mean ? st.mean[2] : '?') + ' low=' + (st.low ? st.low[2] : '?'));
+    out.push('[判决] ' + COLOR_JUDGE(st) + '   （low = 该通道 ≤5 的像素占比；≥0.95 记塌陷）');
+    out.push('[颜色快照图] ' + (shot.pngName || '(未保存)'));
+  } else {
+    out.push('[颜色] 抓图失败：' + ((shot && shot.error) || '未知'));
+  }
+  out.push('================ 快照结束 ================');
+  out.push('');
+  return out.join('\n');
+}
+
+async function exportLogWithState(payload) {
+  const r = exportLogRange(payload);
+  if (!r || !r.ok) return r;
+  try {
+    const win = BrowserWindow.getAllWindows().find(w => !w.isDestroyed());
+    let shot = null;
+    if (win) {
+      try { shot = await gpuInfo.captureWindowPng(win); } catch (e) { shot = { ok: false, error: String(e && e.message || e) }; }
+      if (shot && shot.ok && shot.png) {
+        const pngPath = r.path.replace(/\.log$/i, '') + '.png';
+        try {
+          fs.writeFileSync(pngPath, shot.png);
+          shot.pngName = path.basename(pngPath);
+        } catch (e) { shot.pngName = '(写图失败：' + String(e && e.message || e).slice(0, 60) + ')'; }
+      }
+    }
+    let exported = [];
+    try { exported = fs.readFileSync(r.path, 'utf8').split(/\r?\n/); } catch (e) { exported = logBuf; }
+    const block = await buildRenderStateBlock(exported, shot);
+    fs.appendFileSync(r.path, block, 'utf8');
+    r.state = shot && shot.ok ? shot.verdict : 'shot-failed';
+    if (shot && shot.pngName) r.png = shot.pngName;
+    try { appendLog('info', '导出日志（含渲染状态）', { path: path.basename(r.path), lines: r.lines, color: r.state, png: r.png || '' }); } catch (e) {   }
+  } catch (e) {
+    try { appendLog('warn', '导出日志时追加渲染状态失败（日志本体已导出）', { message: String(e && e.message || e).slice(0, 160) }); } catch (e2) {   }
+  }
+  return r;
+}
 function exportLogRange(payload) {
   try {
     const minutes = Math.max(0, Math.min(180, parseInt(payload && payload.minutes, 10) || 0));
@@ -958,12 +1160,14 @@ function createWindow() {
     e.preventDefault();
     confirmClose(win);
   });
-  win.on('closed', () => destroyThumbRenderer());
+  win.on('closed', () => { destroyThumbRenderer(); });
   win.webContents.on('render-process-gone', (_e, details) => {
     try {
       const why = 'reason=' + String((details && details.reason) || 'unknown') +
         ' exit=' + String(details && details.exitCode != null ? details.exitCode : '?');
       if (crashHandle) crashHandle.noteFatal('renderer-gone', why);
+      noteRuntimeEvent('渲染进程退出 ' + why);
+      appendLog('error', '渲染进程异常退出', { why: why });
     } catch (err) {   }
   });
   win.on('maximize', () => sendWinState(win));
@@ -1009,7 +1213,7 @@ async function promptCrashExport(info) {
       time: crashGuard.fmtTime(info.prev && info.prev.startedAt).slice(0, 16),
       version: (info.prev && info.prev.version) || app.getVersion(),
       why: crashReasonText(info)
-    }),
+    }) + (Number(info && info.streak) >= 2 ? '\n\n' + dt('dlg.crashStreak', { n: Number(info.streak) }) : ''),
     buttons: [dt('dlg.crashExport'), dt('dlg.crashSkip')],
     defaultId: 0,
     cancelId: 1,
@@ -1046,6 +1250,10 @@ async function promptCrashExport(info) {
       },
       gpu: gpuSummary(),
       prev: info.prev, crash: info.crash,
+      dumpDir: CRASH_DUMP_DIR,
+      events: RUNTIME_EVENTS.slice(),
+      streak: Number(info.streak) || CRASH_STREAK,
+      safeGpu: GPU_SAFE,
       autoLog: autoLogEnabled()
     });
   } catch (e) { r = { ok: false, error: String(e && e.message || e).slice(0, 200) }; }
@@ -1124,7 +1332,9 @@ app.whenReady().then(() => {
       appendLog('warn', '上次会话非正常退出', {
         at: crashGuard.fmtTime(crashInfo.prev.startedAt),
         stage: crashInfo.prev.stage || 'unknown',
-        reason: crashInfo.crash ? crashInfo.crash.kind : 'no-record'
+        reason: crashInfo.crash ? crashInfo.crash.kind : 'no-record',
+        streak: crashInfo.streak || 0,
+        gpuSafe: GPU_SAFE
       });
     }
   } catch (e) {
@@ -1142,8 +1352,23 @@ app.whenReady().then(() => {
       ver: app.getVersion(), platform: process.platform, pid: process.pid,
       packaged: isPackagedBuild(),
       exe: String(process.env.PORTABLE_EXECUTABLE_FILE || app.getPath('exe') || '').slice(-160),
-      autoLog: autoLogEnabled()
+      autoLog: autoLogEnabled(),
+      gpuConf: { compat: GPU_CONF.compat, flags: GPU_CONF.flags, from: GPU_CONF.from },
+      crashStreak: CRASH_STREAK, gpuSafe: GPU_SAFE,
+      gpu: gpuSummary()
     });
+    Promise.resolve().then(() => app.getGPUInfo('basic')).then(info => {
+      const dev = (info && Array.isArray(info.gpuDevice)) ? info.gpuDevice[0] : null;
+      if (!dev) return;
+      appendLog('info', 'GPU 设备', {
+        vendor: String(dev.vendorString || '').slice(0, 32),
+        device: String(dev.deviceString || '').slice(0, 48),
+        vendorId: dev.vendorId, deviceId: dev.deviceId,
+        driverVendor: String(dev.driverVendor || '').slice(0, 32),
+        driverVersion: String(dev.driverVersion || '').slice(0, 40),
+        driverDate: String(dev.driverDate || '').slice(0, 24)
+      });
+    }).catch(e => {   });
   } catch (e) {   }
   try {
     if (process.env.SVE_PORTABLE_MODE === 'sibling') {
@@ -1943,7 +2168,7 @@ app.whenReady().then(() => {
     if (payload && (payload.minutes || payload.filter)) return exportLogRange(payload);
     return saveLogFile();
   });
-  ipcMain.handle('sve-log-export', async (e, payload) => exportLogRange(payload));
+  ipcMain.handle('sve-log-export', async (e, payload) => exportLogWithState(payload));
   ipcMain.handle('sve-mem-sample', async () => {
     try {
       const metrics = app.getAppMetrics().map(m => ({

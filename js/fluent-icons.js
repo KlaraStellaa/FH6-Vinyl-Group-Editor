@@ -26,19 +26,37 @@ App.refreshFluentIcons = function () {
   const btns = Array.from(bar.querySelectorAll('button'));
   const back = document.getElementById('btnGroupBack');
   if (back && !bar.contains(back)) btns.push(back);
+  let missing = 0;
   btns.forEach(function (btn) {
-    const svg = App.FLUENT_ICONS[btn.id];
-    if (!svg) return;
-    const i18nKey = btn.getAttribute('data-i18n');
-    const label = (i18nKey && App.i18n && App.i18n.t(i18nKey)) || btn.textContent.trim();
-    if (label) btn.setAttribute('data-orig-text', label);
-    const keep = btn.getAttribute('data-orig-text') || '';
-    btn.innerHTML = svg + '<span class="ti-lbl">' + keep + '</span>';
-    btn.classList.add('sve-icon-btn');
-    if (!btn.dataset.tiBound && App.siTipBind) {
-      btn.dataset.tiBound = '1';
-      App.siTipBind(btn, function () { return btn.getAttribute('data-orig-text') || ''; });
+    try {
+      const svg = App.FLUENT_ICONS && App.FLUENT_ICONS[btn.id];
+      if (!svg) { missing++; return; }
+      const i18nKey = btn.getAttribute('data-i18n');
+      const label = (i18nKey && App.i18n && App.i18n.t(i18nKey)) || btn.textContent.trim();
+      if (label) btn.setAttribute('data-orig-text', label);
+      const keep = btn.getAttribute('data-orig-text') || '';
+      btn.innerHTML = svg + '<span class="ti-lbl">' + keep + '</span>';
+      btn.classList.add('sve-icon-btn');
+      if (!btn.dataset.tiBound && App.siTipBind) {
+        btn.dataset.tiBound = '1';
+        App.siTipBind(btn, function () { return btn.getAttribute('data-orig-text') || ''; });
+      }
+    } catch (e) {
+      missing++;
+      try { console.warn('[icons] 挂图标失败', btn && btn.id, String(e && e.message || e).slice(0, 120)); } catch (e2) {   }
     }
   });
+  if (missing && !App._tiMissingLogged) {
+    App._tiMissingLogged = true;
+    try {
+      if (App.log) App.log('warn', '功能栏有按钮没拿到图标', { missing: missing, total: btns.length });
+      if (window.sveApi && window.sveApi.log) window.sveApi.log('warn', '功能栏有按钮没拿到图标', { missing: missing, total: btns.length });
+    } catch (e) {   }
+  }
 };
 App.refreshFluentIcons();
+if (App.i18n && typeof App.i18n.onApply === 'function') {
+  App.i18n.onApply(function () {
+    try { App.refreshFluentIcons(); } catch (e) {   }
+  });
+}

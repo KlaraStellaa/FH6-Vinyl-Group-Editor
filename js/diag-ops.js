@@ -44,6 +44,11 @@
     }
     if (e) out.es = e.active ? (e.bit ? 'bit' : 'on') : 'off';
     try { out.dom = document.getElementsByTagName('*').length; } catch (err) { }
+    try { out.dpr = Math.round((window.devicePixelRatio || 1) * 100) / 100; } catch (err) { }
+    try { out.theme = (App.settings && App.settings.theme) || ''; } catch (err) { }
+    try { out.lang = (App.i18n && App.i18n.lang) || ''; } catch (err) { }
+    try { out.win = (window.innerWidth || 0) + 'x' + (window.innerHeight || 0); } catch (err) { }
+    try { out.vis = document.visibilityState; } catch (err) { }
     return out;
   };
   const docPoint = function (cx, cy) {

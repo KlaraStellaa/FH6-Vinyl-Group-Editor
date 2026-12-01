@@ -62,15 +62,14 @@
     <div class="st-col">
       <span class="btn-group">
         <button id="btnMerge" data-i18n="sel.merge">创建新图层分组</button>
-        <button id="btnSplit" data-i18n="sel.split">取消分组</button>
+        <span class="hold-wrap"><button id="btnSplit" data-i18n="sel.split">取消分组</button></span>
       </span>
       <button id="btnCut" data-i18n="sel.cut">剪切</button>
       <button id="btnCopy" data-i18n="sel.copy">复制</button>
-      <button id="btnDelete" data-i18n="sel.delete">删除</button>
+      <span class="hold-wrap"><button id="btnDelete" data-i18n="sel.delete">删除</button></span>
       <button id="btnSelectAll" data-i18n="sel.selectAll">高亮所有图层</button>
       <button id="btnClearSel" data-i18n="sel.clearSel">取消高亮所有图层</button>
       <button id="btnSavePalette" data-i18n="sel.savePalette">保存</button>
-      <button id="btnDeleteAll" data-i18n="sel.deleteAll">删除所有图层</button>
       <button id="btnLocateLayer" data-i18n="sel.locateLayer">定位图层位置</button>
       <button id="btnGroupEdit" data-i18n="sel.groupEdit">分组内编辑</button>
     </div>
@@ -288,6 +287,7 @@
 </div>
 
 <script src="js/util.js"></script>
+<script src="js/hold-action.js"></script>
 <script src="js/diag-render.js"></script>
 <script src="js/raster-stats.js"></script>
 <script src="js/thumb-disk-cache.js"></script>

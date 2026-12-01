@@ -6,7 +6,7 @@
       'dlg.backupSave': '备份当前账户存档', 'dlg.openImage': '打开背景图片',
       'dlg.pickExe': '选择已下载的安装包', 'dlg.filterExe': '程序安装包', 'dlg.filterSvg': 'SVG 文件', 'dlg.importFile': '导入 SVG 文件', 'dlg.filterWork': '工作进程', 'dlg.filterAll': '所有文件',
       'dlg.filterZip': 'ZIP 压缩包', 'dlg.filterImage': '图片文件',
-      'dlg.yes': '是', 'dlg.no': '否', 'dlg.cancel': '取消',
+      'dlg.yes': '是', 'dlg.no': '否', 'dlg.cancel': '取消', 'dlg.ok': '确定',
       'dlg.closeMsg': '要在关闭之前存储对 {app} 文档“{name}”的更改吗？',
       'dlg.delTitle': '删除确认', 'dlg.updTitle': '发现新版本', 'dlg.updMessage': '发现新版本 {v}', 'dlg.updCurrent': '当前版本：{v}', 'dlg.updLatest': '最新版本：{v}', 'dlg.updNotes': '更新说明：', 'dlg.updDownload': '前往下载', 'dlg.updLater': '以后再说', 'dlg.updSkip': '跳过此版本', 'dlg.delMsg': '确定要删除「{name}」吗？\n此操作不可撤销。', 'dlg.delOk': '删除',
       'dlg.injectTitle': '确认注入',
@@ -20,7 +20,7 @@
       'dlg.backupSave': '備份目前帳戶存檔', 'dlg.openImage': '開啟背景圖片',
       'dlg.pickExe': '選擇已下載的安裝包', 'dlg.filterExe': '程式安裝包', 'dlg.filterSvg': 'SVG 檔案', 'dlg.importFile': '匯入 SVG 檔案', 'dlg.filterWork': '工作進程', 'dlg.filterAll': '所有檔案',
       'dlg.filterZip': 'ZIP 壓縮檔', 'dlg.filterImage': '圖片檔案',
-      'dlg.yes': '是', 'dlg.no': '否', 'dlg.cancel': '取消',
+      'dlg.yes': '是', 'dlg.no': '否', 'dlg.cancel': '取消', 'dlg.ok': '確定',
       'dlg.closeMsg': '要在關閉之前儲存對 {app} 文件「{name}」的變更嗎？',
       'dlg.delTitle': '刪除確認', 'dlg.updTitle': '發現新版本', 'dlg.updMessage': '發現新版本 {v}', 'dlg.updCurrent': '目前版本：{v}', 'dlg.updLatest': '最新版本：{v}', 'dlg.updNotes': '更新說明：', 'dlg.updDownload': '前往下載', 'dlg.updLater': '稍後再說', 'dlg.updSkip': '跳過此版本', 'dlg.delMsg': '確定要刪除「{name}」嗎？\n此操作無法復原。', 'dlg.delOk': '刪除',
       'dlg.injectTitle': '確認注入',
@@ -34,7 +34,7 @@
       'dlg.backupSave': 'Back up current account save', 'dlg.openImage': 'Open background image',
       'dlg.pickExe': 'Select the downloaded installer', 'dlg.filterExe': 'Application', 'dlg.filterSvg': 'SVG files', 'dlg.importFile': 'Import SVG file', 'dlg.filterWork': 'Workcopies', 'dlg.filterAll': 'All files',
       'dlg.filterZip': 'ZIP archive', 'dlg.filterImage': 'Image files',
-      'dlg.yes': 'Yes', 'dlg.no': 'No', 'dlg.cancel': 'Cancel',
+      'dlg.yes': 'Yes', 'dlg.no': 'No', 'dlg.cancel': 'Cancel', 'dlg.ok': 'OK',
       'dlg.closeMsg': 'Do you want to save the changes to the {app} document "{name}" before closing?',
       'dlg.delTitle': 'Confirm deletion', 'dlg.updTitle': 'New version available', 'dlg.updMessage': 'New version available: {v}', 'dlg.updCurrent': 'Current version: {v}', 'dlg.updLatest': 'Latest version: {v}', 'dlg.updNotes': 'Release notes:', 'dlg.updDownload': 'Download', 'dlg.updLater': 'Later', 'dlg.updSkip': 'Skip this version', 'dlg.delMsg': 'Delete "{name}"?\nThis cannot be undone.', 'dlg.delOk': 'Delete',
       'dlg.injectTitle': 'Confirm injection',
@@ -48,7 +48,7 @@
       'dlg.backupSave': '現在のアカウントのセーブをバックアップ', 'dlg.openImage': '背景画像を開く',
       'dlg.pickExe': 'ダウンロード済みのインストーラーを選択', 'dlg.filterExe': 'アプリ', 'dlg.filterSvg': 'SVG ファイル', 'dlg.importFile': 'SVG ファイルをインポート', 'dlg.filterWork': 'ワーク', 'dlg.filterAll': 'すべてのファイル',
       'dlg.filterZip': 'ZIP アーカイブ', 'dlg.filterImage': '画像ファイル',
-      'dlg.yes': 'はい', 'dlg.no': 'いいえ', 'dlg.cancel': 'キャンセル',
+      'dlg.yes': 'はい', 'dlg.no': 'いいえ', 'dlg.cancel': 'キャンセル', 'dlg.ok': 'OK',
       'dlg.closeMsg': '閉じる前に {app} ドキュメント「{name}」の変更を保存しますか？',
       'dlg.delTitle': '削除の確認', 'dlg.updTitle': '新しいバージョンがあります', 'dlg.updMessage': '新しいバージョン：{v}', 'dlg.updCurrent': '現在のバージョン：{v}', 'dlg.updLatest': '最新バージョン：{v}', 'dlg.updNotes': '更新内容：', 'dlg.updDownload': 'ダウンロードへ', 'dlg.updLater': 'あとで', 'dlg.updSkip': 'このバージョンをスキップ', 'dlg.delMsg': '「{name}」を削除しますか？\nこの操作は取り消せません。', 'dlg.delOk': '削除',
       'dlg.injectTitle': '注入の確認',
@@ -62,7 +62,7 @@
       'dlg.backupSave': '현재 계정 세이브 백업', 'dlg.openImage': '배경 이미지 열기',
       'dlg.pickExe': '다운로드한 설치 파일 선택', 'dlg.filterExe': '응용 프로그램', 'dlg.filterSvg': 'SVG 파일', 'dlg.importFile': 'SVG 파일 가져오기', 'dlg.filterWork': '작업 파일', 'dlg.filterAll': '모든 파일',
       'dlg.filterZip': 'ZIP 압축 파일', 'dlg.filterImage': '이미지 파일',
-      'dlg.yes': '예', 'dlg.no': '아니오', 'dlg.cancel': '취소',
+      'dlg.yes': '예', 'dlg.no': '아니오', 'dlg.cancel': '취소', 'dlg.ok': '확인',
       'dlg.closeMsg': '닫기 전에 {app} 문서 "{name}"의 변경 사항을 저장할까요?',
       'dlg.delTitle': '삭제 확인', 'dlg.updTitle': '새 버전이 있습니다', 'dlg.updMessage': '새 버전: {v}', 'dlg.updCurrent': '현재 버전: {v}', 'dlg.updLatest': '최신 버전: {v}', 'dlg.updNotes': '업데이트 내용:', 'dlg.updDownload': '다운로드', 'dlg.updLater': '나중에', 'dlg.updSkip': '이 버전 건너뛰기', 'dlg.delMsg': '"{name}"을(를) 삭제할까요?\n이 작업은 되돌릴 수 없습니다.', 'dlg.delOk': '삭제',
       'dlg.injectTitle': '주입 확인',
@@ -91,6 +91,7 @@
       whyKilled: '程序没有执行正常退出流程（崩溃或被强制结束）',
       whyRenderer: '窗口渲染进程异常退出（{why}）',
       whyUncaught: '主进程未捕获异常（{why}）',
+      streak: '这台机器已连续 {n} 次没有正常退出（同一份程序在别的机器上不一定复现）。连续 2 次起会自动改用更保守的 GPU 设置，只影响这台机器，正常退出一次即恢复。',
       doneTitle: '崩溃日志已导出',
       done: '已导出 {name}（{size}）。\n反馈问题时请把这个文件一起发给开发者。',
       failTitle: '导出失败', fail: '崩溃日志没能导出：{detail}',
@@ -103,6 +104,7 @@
       whyKilled: '程式沒有執行正常結束流程（崩潰或被強制結束）',
       whyRenderer: '視窗轉譯程序異常結束（{why}）',
       whyUncaught: '主程序未攔截的例外（{why}）',
+      streak: '這台機器已連續 {n} 次沒有正常結束（同一份程式在別台機器上不一定重現）。連續 2 次起會自動改用較保守的 GPU 設定，只影響這台機器，正常結束一次即恢復。',
       doneTitle: '崩潰日誌已匯出',
       done: '已匯出 {name}（{size}）。\n回報問題時請把這個檔案一併寄給開發者。',
       failTitle: '匯出失敗', fail: '崩潰日誌無法匯出：{detail}',
@@ -115,6 +117,7 @@
       whyKilled: 'the app did not run its normal exit path (crash, force-kill or power loss)',
       whyRenderer: 'the window renderer process died ({why})',
       whyUncaught: 'an uncaught exception in the main process ({why})',
+      streak: 'This machine has failed to shut down normally {n} times in a row (the same build may be fine on other machines). After two in a row the app switches to a more conservative GPU setup — this machine only, and one normal exit restores it.',
       doneTitle: 'Crash log exported',
       done: 'Exported {name} ({size}).\nPlease attach this file when reporting the issue.',
       failTitle: 'Export failed', fail: 'The crash log could not be exported: {detail}',
@@ -127,6 +130,7 @@
       whyKilled: '正常終了の処理が実行されていません（クラッシュ／強制終了）',
       whyRenderer: 'ウィンドウのレンダラープロセスが異常終了しました（{why}）',
       whyUncaught: 'メインプロセスの未処理例外（{why}）',
+      streak: 'この PC では {n} 回連続で正常終了できていません（同じプログラムでも他の PC では再現しないことがあります）。2 回連続すると、より保守的な GPU 設定に自動で切り替えます（この PC のみ、正常終了 1 回で元に戻ります）。',
       doneTitle: 'クラッシュログを書き出しました',
       done: '{name}（{size}）を書き出しました。\n問題を報告する際にこのファイルを添付してください。',
       failTitle: '書き出しに失敗しました', fail: 'クラッシュログを書き出せませんでした：{detail}',
@@ -139,6 +143,7 @@
       whyKilled: '정상 종료 절차가 실행되지 않았습니다(충돌/강제 종료)',
       whyRenderer: '창 렌더러 프로세스가 비정상 종료되었습니다({why})',
       whyUncaught: '메인 프로세스의 처리되지 않은 예외({why})',
+      streak: '이 PC에서 {n}회 연속으로 정상 종료되지 않았습니다(같은 프로그램이라도 다른 PC에서는 재현되지 않을 수 있습니다). 2회 연속이면 더 보수적인 GPU 설정으로 자동 전환합니다(이 PC에만 적용, 정상 종료 1회면 복원).',
       doneTitle: '충돌 로그를 내보냈습니다',
       done: '{name}({size})을(를) 내보냈습니다.\n문제를 알릴 때 이 파일을 함께 보내 주세요.',
       failTitle: '내보내기 실패', fail: '충돌 로그를 내보내지 못했습니다: {detail}',
@@ -154,6 +159,7 @@
     DICT[lang]['dlg.crashWhyKilled'] = c.whyKilled;
     DICT[lang]['dlg.crashWhyRenderer'] = c.whyRenderer;
     DICT[lang]['dlg.crashWhyUncaught'] = c.whyUncaught;
+    DICT[lang]['dlg.crashStreak'] = c.streak;
     DICT[lang]['dlg.crashDoneTitle'] = c.doneTitle;
     DICT[lang]['dlg.crashDone'] = c.done;
     DICT[lang]['dlg.crashFailTitle'] = c.failTitle;

@@ -535,12 +535,34 @@ App.Tabs = {
     this.removeDocNow(id);
     return true;
   },
+  gcRasterCache() {
+    try {
+      if (!App._bakeVecRaster) return;
+      if (!this.docs.length) { App.bakeVecRasterDrop(); return; }
+      const keep = new Set();
+      const add = function (l) {
+        if (!l) return;
+        if (l.kind === 'symbol' && !l.isMask) {
+          keep.add('v|' + (l.symbolKey || '') + '|' + (l.color || '#ffffff'));
+        }
+        if (l.kind === 'merged' && l.children) l.children.forEach(add);
+      };
+      this.docs.forEach(doc => {
+        const layers = (doc === this.current)
+          ? (App.state.layers || [])
+          : ((doc.data && doc.data.layers) || []);
+        layers.forEach(add);
+      });
+      App.bakeVecRasterGc(keep);
+    } catch (e) {   }
+  },
   removeDocNow(id) {
     const idx = this.docs.findIndex(x => x.id === id);
     if (idx < 0) return;
     const wasCurrent = this.docs[idx] === this.current;
     if (wasCurrent && this.current) this.captureDoc(this.current);
     this.docs.splice(idx, 1);
+    if (!this._silentRender) this.gcRasterCache();
     if (wasCurrent) {
       const next = this.docs[Math.max(0, idx - 1)] || null;
       if (next) { this.loadDoc(next); if (!this._silentRender && App.Home) App.Home.hide(); }

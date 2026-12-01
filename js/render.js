@@ -504,6 +504,22 @@ App.bakeVecRasterDrop = function () {
   App._bakeVecRaster.clear();
   App._bakeVecRasterPx = 0;
 };
+App.bakeVecRasterGc = function (keep) {
+  if (!App._bakeVecRaster) return { drop: 0, px: 0 };
+  const dead = [];
+  App._bakeVecRaster.forEach(function (v, k) {
+    if (!keep || !keep.has(k)) dead.push(k);
+  });
+  let px = 0;
+  dead.forEach(function (k) {
+    const v = App._bakeVecRaster.get(k);
+    if (!v) return;
+    px += v.px || 0;
+    App._bakeVecRaster.delete(k);
+  });
+  App._bakeVecRasterPx = Math.max(0, App._bakeVecRasterPx - px);
+  return { drop: dead.length, px: px };
+};
 App.BAKE_CULLED_URL = (function () {
   try {
     const c = document.createElement('canvas');
@@ -1269,7 +1285,8 @@ App.drawBakeTree = function (ctx, items, options) {
 };
 App.autoStaticNeedF = function () {
   const dpr = window.devicePixelRatio || 1;
-  return (App.state.view.scale || 1) * dpr;
+  const compat = (window.sveApi && window.sveApi.gpuCompat) ? 0.7 : 1;
+  return (App.state.view.scale || 1) * dpr * compat;
 };
 App.autoStaticViewSig = function () {
   const v = App.state.view;

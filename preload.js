@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('sveApi', Object.assign({
   appTestMode: !!process.env.SVGBIANJI_TEST,
+  gpuCompat: process.env.SVE_GPU_COMPAT === '1',
   openSvgDialog: () => ipcRenderer.invoke('open-svg-dialog'),
   openImageDialog: () => ipcRenderer.invoke('open-image-dialog'),
   saveSvgDialog: (defaultName, content) => ipcRenderer.invoke('save-svg-dialog', { defaultName, content }),

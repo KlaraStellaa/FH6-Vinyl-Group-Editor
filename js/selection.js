@@ -897,9 +897,12 @@ App.deleteAllLayers = function () {
   }
   App.state.layersHidden = false;
   if (App.updateHideLayersButton) App.updateHideLayersButton();
+  App.state.groupEdit = [];
   App.refreshPanel();
   App.refreshCount();
   App.setSelection([]);
+  App.updateSelToolbar();
+  App.drawOutlines();
   if (App.contentChanged) App.contentChanged({ preserveAutoStatic: false });
   showToast(App.i18n.t('toast.sel.deletedAll'));
 };
@@ -930,6 +933,53 @@ App.splitTarget = function () {
   return (box && box.kind === 'merged') ? box : null;
 };
 
+App.ungroupAll = function () {
+  const top = App.state.layers.filter(l => l.kind === 'merged');
+  if (!top.length) { showToast(App.i18n.t('toast.sel.noGroups')); return false; }
+  if (App.cancelColorPreview) App.cancelColorPreview();
+  App.history.markDiscrete();
+  App.state.batching = true;         
+  let n = 0;
+  try {
+    const queue = top.slice();
+    while (queue.length) {
+      const g = queue.shift();
+      if (!g || g.kind !== 'merged' || App.state.layers.indexOf(g) < 0) continue;
+      const kids = (g.children || []).slice();    
+      App.splitMerged(g);
+      n++;
+      kids.forEach(ch => { if (ch && ch.kind === 'merged') queue.push(ch); });
+    }
+  } finally {
+    App.state.batching = false;
+  }
+  App.state.groupEdit = [];
+  App.state.selected = new Set();
+  App.state.selectedByTab = false;
+  App.refreshPanel();
+  App.refreshCount();
+  App.updateSelToolbar();
+  App.drawOutlines();
+  if (App.contentChanged) App.contentChanged();
+  showToast(App.i18n.tf('toast.sel.splitAll', { n: n }));
+  try { App.log('info', '取消所有分组', { groups: n }); } catch (e) {   }
+  return true;
+};
+
+App.holdUngroupAll = function () {
+  if (!App.state.layers.some(l => l.kind === 'merged')) {
+    showToast(App.i18n.t('toast.sel.noGroups'));
+    return false;
+  }
+  return App.ungroupAll();
+};
+
+App.holdDeleteAll = function () {
+  if (!App.state.layers.length) { showToast(App.i18n.t('toast.sel.barEmpty')); return false; }
+  App.deleteAllLayers();
+  return true;
+};
+
 App.initSelectionToolbar = function () {
   $('#btnEditPos').addEventListener('click', () => {
     const items = App.operationTargets();
@@ -947,7 +997,20 @@ App.initSelectionToolbar = function () {
   $('#btnFlipH').addEventListener('click', () => App.flipSelected('h'));
   $('#btnFlipV').addEventListener('click', () => App.flipSelected('v'));
   $('#btnMerge').addEventListener('click', App.mergeSelected);
-  $('#btnSplit').addEventListener('click', App.splitSelected);
+  const splitBtn = $('#btnSplit');
+  if (splitBtn) {
+    App.holdBind({
+      btn: splitBtn, host: splitBtn.parentNode, allowDisabled: true, keyHold: true,
+      onClick: () => App.splitSelected(), onHold: () => App.holdUngroupAll()
+    });
+  }
+  const delBtn = $('#btnDelete');
+  if (delBtn) {
+    App.holdBind({
+      btn: delBtn, host: delBtn.parentNode, allowDisabled: true, keyHold: true,
+      onClick: () => App.deleteSelection(), onHold: () => App.holdDeleteAll()
+    });
+  }
   $('#btnGroupEdit').addEventListener('click', () => {
     const items = App.operationTargets();
     if (items.length !== 1 || items[0].kind !== 'merged') return;
@@ -956,13 +1019,11 @@ App.initSelectionToolbar = function () {
   $('#btnGroupBack').addEventListener('click', () => App.exitGroupEdit());
   $('#btnCut').addEventListener('click', App.cutSelection);
   $('#btnCopy').addEventListener('click', App.copySelection);
-  $('#btnDelete').addEventListener('click', App.deleteSelection);
   $('#btnSelectAll').addEventListener('click', App.selectAllLayers);
   $('#btnClearSel').addEventListener('click', () => {
     App.state.selectedByTab = false;
     App.setSelection([]);
   });
-  $('#btnDeleteAll').addEventListener('click', App.deleteAllLayers);
   $('#btnLocateLayer').addEventListener('click', App.locateWhiteBoxLayer);
 };
 

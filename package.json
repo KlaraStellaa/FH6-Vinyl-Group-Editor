@@ -1,6 +1,6 @@
 {
   "name": "fh6-vinyl-group-editor",
-  "version": "1.5.1",
+  "version": "1.5.3",
   "description": "SVG vinyl pattern editor (Electron)",
   "main": "main.js",
   "scripts": {
@@ -27,6 +27,7 @@
       "preload.js",
       "render-report.js",
       "crash-guard.js",
+      "gpu-info.js",
       "index.html",
       "js/**/*",
       "css/**/*",

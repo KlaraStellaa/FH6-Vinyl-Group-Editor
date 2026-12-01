@@ -19,6 +19,7 @@ App.settings = {
   },
   panNeedsSpace: true,
   quickClick: false,
+  gpuCompat: false,
 
   autoSave: { enabled: true, intervalMin: 15, limit: 15 },
 
@@ -239,6 +240,10 @@ App.settings = {
           '<label data-i18n="log.title">日志</label>' +
           '<button id="btnLogInSettings" class="settings-change" data-i18n="log.view">查看日志</button>' +
         '</div>' +
+        '<div class="settings-row">' +
+          '<label data-i18n="settings.gpuCompat">兼容模式</label>' +
+          '<button id="btnGpuCompat" class="settings-change" data-i18n="settings.gpuCompatOff">已关闭</button>' +
+        '</div>' +
         '<div class="anchor-btns"><button id="btnSettingsClose" data-i18n="settings.close">关闭</button></div>' +
         '</div>' +
         '<div id="settingsKeyView" class="hidden"></div>' +
@@ -263,6 +268,14 @@ App.settings = {
     if (bk && App.keymapUI) bk.addEventListener('click', () => App.keymapUI.open());
     const ba = p.querySelector('#btnAutoSave');
     if (ba) ba.addEventListener('click', () => { App.hideOverlay(p); App.autoSaveEditor.open(); });
+    const bgc = p.querySelector('#btnGpuCompat');
+    if (bgc) bgc.addEventListener('click', () => {
+      this.gpuCompat = this.gpuCompat !== true;
+      this.syncPanel();
+      Promise.resolve(this.save()).then(() => {
+        try { showToast(App.i18n.t('toast.gpuCompatRestart')); } catch (e) {   }
+      });
+    });
     if (App.keymapUI) App.keymapUI.build(p.querySelector('.confirm-box'));
     App.attachDlgClose(p.querySelector('.confirm-box'), () => { App.hideOverlay(p); return true; });
     this.syncPanel();
@@ -271,6 +284,12 @@ App.settings = {
   syncPanel() {
     const now = document.getElementById('themeNowName');
     if (now) now.textContent = this.themeName(this.theme);
+    const gc = document.getElementById('btnGpuCompat');
+    if (gc) {
+      const on = this.gpuCompat === true;
+      gc.textContent = App.i18n.t(on ? 'settings.gpuCompatOn' : 'settings.gpuCompatOff');
+      gc.classList.toggle('active', on);
+    }
     const l = document.getElementById('settingLang');
     if (l && l.value !== this.lang) l.value = this.lang;
     if (App.evDropdownSyncAll) App.evDropdownSyncAll();
@@ -322,6 +341,7 @@ App.settings = {
       if (App.fonts) App.fonts.load(s);
       if (s.helpHintAck === true) this.helpHintAck = true;
       if (s.legacyHintAck === true) this.legacyHintAck = true;
+      if (s.gpu && s.gpu.compat === true) this.gpuCompat = true;
     } catch (e) {   }
     try {
       const ls = JSON.parse(localStorage.getItem('sve-settings') || '{}');
@@ -404,7 +424,8 @@ App.settings = {
       libFav: App.LibFav ? App.LibFav.payload() : undefined,
       helpHintAck: this.helpHintAck === true,
       legacyHintAck: this.legacyHintAck === true,
-      font: App.fonts ? App.fonts.payload() : undefined
+      font: App.fonts ? App.fonts.payload() : undefined,
+      gpu: { compat: this.gpuCompat === true }
     };
     try { localStorage.setItem('sve-settings', JSON.stringify(payload)); } catch (e) {   }
     try {
